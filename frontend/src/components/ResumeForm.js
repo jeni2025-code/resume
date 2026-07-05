@@ -103,7 +103,8 @@ export default function ResumeForm({ data, onUpdate, onSave }) {
   // --- Save ---
   const handleSave = async () => {
     try {
-      const res = await fetch("http://localhost:8000/resumes/", {
+      const API = process.env.NEXT_PUBLIC_API_URL || "https://jeni2025-resume-maker-api.hf.space";
+      const res = await fetch(`${API}/resumes/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),

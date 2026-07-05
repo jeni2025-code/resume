@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-const API = "http://localhost:8000";
+const API = process.env.NEXT_PUBLIC_API_URL || "https://jeni2025-resume-maker-api.hf.space";
 
 export default function CoverLetter({ resumeData }) {
   const [jobDesc, setJobDesc] = useState("");
