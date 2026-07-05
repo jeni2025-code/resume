@@ -1,7 +1,18 @@
-# Backend
+# Python / Backend
 backend/venv/
 backend/__pycache__/
 backend/*.db
+backend/*.sqlite3
+backend/.env
+backend/.env.*
 
 # OS
 .DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Logs
+*.log
