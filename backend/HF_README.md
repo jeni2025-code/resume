@@ -7,7 +7,7 @@ sdk: docker
 pinned: false
 license: mit
 app_port: 7860
-short_description: FastAPI backend for Resume Maker — job matching, ATS scoring, cover letter generation
+short_description: FastAPI backend for Resume Maker
 ---
 
 # Resume Maker API 🚀
