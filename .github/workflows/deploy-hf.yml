@@ -1,0 +1,102 @@
+name: Deploy Backend to Hugging Face Spaces
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  TRIGGER: on version tag push  (e.g. v1.0.0)
+#  This workflow runs AFTER the GHCR build succeeds.
+# ─────────────────────────────────────────────────────────────────────────────
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+env:
+  # ── Change these to match your HuggingFace account & space name ──────────
+  HF_USERNAME: jeni2025-code          # Your HF username
+  HF_SPACE_NAME: resume-maker-api     # Space name (will be created if missing)
+  # ─────────────────────────────────────────────────────────────────────────
+  HF_REPO: https://huggingface.co/spaces/jeni2025-code/resume-maker-api
+
+jobs:
+  deploy-to-huggingface:
+    name: Deploy to Hugging Face Spaces
+    runs-on: ubuntu-latest
+
+    steps:
+      # ── 1. Checkout full repo ──────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # ── 2. Set up Git identity ─────────────────────────────────────────────
+      - name: Configure git identity
+        run: |
+          git config --global user.email "ci-bot@github-actions"
+          git config --global user.name  "GitHub Actions Bot"
+
+      # ── 3. Prepare deployment directory ───────────────────────────────────
+      #   HF Space expects:
+      #     README.md  (with YAML frontmatter sdk: docker)
+      #     Dockerfile (named exactly "Dockerfile")
+      #     requirements.txt
+      #     *.py source files
+      - name: Prepare HF Space content
+        run: |
+          mkdir -p hf_deploy
+
+          # Copy backend source (exclude venv, pycache, local db)
+          rsync -av \
+            --exclude='venv/' \
+            --exclude='__pycache__/' \
+            --exclude='*.db' \
+            --exclude='*.sqlite3' \
+            --exclude='.env' \
+            --exclude='Dockerfile' \
+            --exclude='Dockerfile.hf' \
+            --exclude='HF_README.md' \
+            backend/ hf_deploy/
+
+          # Use the HF-specific Dockerfile (port 7860)
+          cp backend/Dockerfile.hf hf_deploy/Dockerfile
+
+          # Use the HF README (has the required YAML frontmatter)
+          cp backend/HF_README.md hf_deploy/README.md
+
+          echo "✅ HF deploy directory contents:"
+          ls -la hf_deploy/
+
+      # ── 4. Push to Hugging Face Space via git ──────────────────────────────
+      - name: Push to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          # Clone (or init) the HF Space repo
+          HF_REPO_URL="https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_USERNAME}/${HF_SPACE_NAME}"
+
+          cd hf_deploy
+
+          git init
+          git remote add hf "$HF_REPO_URL"
+
+          # Try to pull existing history; if space doesn't exist yet, start fresh
+          git fetch hf main --depth=1 2>/dev/null || true
+          git checkout -b main 2>/dev/null || git checkout main
+
+          git add -A
+          git commit -m "deploy: ${{ github.ref_name }} from github.com/${{ github.repository }}" \
+            --allow-empty
+
+          git push hf main --force
+
+          echo "✅ Deployed to https://huggingface.co/spaces/${HF_USERNAME}/${HF_SPACE_NAME}"
+
+      # ── 5. Comment deployment URL on the tag ──────────────────────────────
+      - name: Summary
+        run: |
+          echo "## 🤗 Hugging Face Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Field | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Tag | \`${{ github.ref_name }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| Space URL | https://huggingface.co/spaces/${{ env.HF_USERNAME }}/${{ env.HF_SPACE_NAME }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| API Docs | https://${{ env.HF_USERNAME }}-${{ env.HF_SPACE_NAME }}.hf.space/docs |" >> $GITHUB_STEP_SUMMARY
