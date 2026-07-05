@@ -2,6 +2,9 @@
 import { useState } from "react";
 import ResumeForm from "../components/ResumeForm";
 import ResumePreview from "../components/ResumePreview";
+import ATSAnalyzer from "../components/ATSAnalyzer";
+import JobMatcher from "../components/JobMatcher";
+import CoverLetter from "../components/CoverLetter";
 
 const DEFAULT_DATA = {
   fullName: "Alex Johnson",
@@ -51,32 +54,91 @@ const DEFAULT_DATA = {
 
 export default function Home() {
   const [resumeData, setResumeData] = useState(DEFAULT_DATA);
+  const [activeTab, setActiveTab] = useState("editor");
 
   return (
-    <div className="app-container">
-      {/* Left: Form */}
-      <aside className="app-sidebar">
-        <div className="sidebar-header">
-          <h1>Resume Maker</h1>
-          <p>Build your professional portfolio in minutes.</p>
+    <div className="layout-wrapper">
+      {/* Top Navigation Bar */}
+      <nav className="top-navbar">
+        <div className="nav-logo">
+          <h1>Resume Maker ✨</h1>
         </div>
-        <div className="sidebar-content">
-          <ResumeForm
-            data={resumeData}
-            onUpdate={setResumeData}
-          />
-        </div>
-      </aside>
-
-      {/* Right: Preview */}
-      <main className="app-preview">
-        <div className="preview-toolbar">
-          <button className="preview-toolbar-btn print" onClick={() => window.print()}>
-            🖨️ Export as PDF
+        <div className="nav-links">
+          <button 
+            className={`nav-item ${activeTab === "editor" ? "active" : ""}`} 
+            onClick={() => setActiveTab("editor")}
+          >
+            📝 Editor
+          </button>
+          <button 
+            className={`nav-item ${activeTab === "ats" ? "active" : ""}`} 
+            onClick={() => setActiveTab("ats")}
+          >
+            📊 ATS Analyzer
+          </button>
+          <button 
+            className={`nav-item ${activeTab === "match" ? "active" : ""}`} 
+            onClick={() => setActiveTab("match")}
+          >
+            🎯 Job Matcher
+          </button>
+          <button 
+            className={`nav-item ${activeTab === "cover" ? "active" : ""}`} 
+            onClick={() => setActiveTab("cover")}
+          >
+            ✉️ Cover Letter
           </button>
         </div>
-        <ResumePreview data={resumeData} />
-      </main>
+      </nav>
+
+      {/* Main Content Area */}
+      <div className="main-content">
+        {activeTab === "editor" && (
+          <div className="app-container">
+            {/* Left: Form */}
+            <aside className="app-sidebar">
+              <div className="sidebar-header">
+                <h1 style={{ fontSize: "1.4rem" }}>Resume Form</h1>
+                <p>Update your details below.</p>
+              </div>
+              <div className="sidebar-content">
+                <ResumeForm
+                  data={resumeData}
+                  onUpdate={setResumeData}
+                />
+              </div>
+            </aside>
+
+            {/* Right: Preview */}
+            <main className="app-preview">
+              <div className="preview-toolbar">
+                <button className="preview-toolbar-btn print" onClick={() => window.print()}>
+                  🖨️ Export as PDF
+                </button>
+              </div>
+              <ResumePreview data={resumeData} />
+            </main>
+          </div>
+        )}
+
+        {activeTab === "ats" && (
+          <div className="feature-page">
+            <ATSAnalyzer resumeData={resumeData} />
+          </div>
+        )}
+
+        {activeTab === "match" && (
+          <div className="feature-page">
+            <JobMatcher resumeData={resumeData} />
+          </div>
+        )}
+
+        {activeTab === "cover" && (
+          <div className="feature-page">
+            <CoverLetter resumeData={resumeData} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
